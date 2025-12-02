@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Extrair Último Frame do Vídeo</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 20px;
+      text-align: center;
+    }
+    #videoInput {
+      margin: 20px 0;
+    }
+    #previewVideo {
+      max-width: 100%;
+      max-height: 400px;
+      margin: 20px 0;
+      border: 1px solid #ccc;
+    }
+    canvas {
+      max-width: 100%;
+      display: none;
+    }
+    #downloadBtn {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 16px;
+      background-color: #28a745;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      display: none;
+    }
+    #downloadBtn:hover {
+      background-color: #218838;
+    }
+    #status {
+      margin-top: 10px;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎬 Extrair Último Frame do Vídeo</h1>
+  <p>Carregue um vídeo para extrair a última cena como imagem de alta qualidade.</p>
+
+  <input type="file" id="videoInput" accept="video/*" />
+
+  <video id="previewVideo" controls></video>
+  <canvas id="canvas"></canvas>
+
+  <div id="status"></div>
+  <button id="downloadBtn">⬇️ Baixar Imagem</button>
+
+  <script>
+    const videoInput = document.getElementById('videoInput');
+    const previewVideo = document.getElementById('previewVideo');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const statusDiv = document.getElementById('status');
+
+    let videoDuration = 0;
+
+    videoInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      statusDiv.textContent = 'Carregando vídeo...';
+      downloadBtn.style.display = 'none';
+
+      const url = URL.createObjectURL(file);
+      previewVideo.src = url;
+
+      previewVideo.onloadedmetadata = () => {
+        videoDuration = previewVideo.duration;
+        statusDiv.textContent = `Vídeo carregado. Duração: ${videoDuration.toFixed(2)}s`;
+      };
+    });
+
+    previewVideo.addEventListener('loadeddata', async () => {
+      // Aguarda um pequeno delay para garantir que o vídeo esteja pronto
+      await new Promise(r => setTimeout(r, 100));
+
+      // Vai para o último frame (menos 1ms para evitar erros em alguns navegadores)
+      previewVideo.currentTime = videoDuration - 0.01;
+
+      previewVideo.addEventListener('seeked', async () => {
+        // Define as dimensões do canvas com base na resolução original do vídeo
+        canvas.width = previewVideo.videoWidth;
+        canvas.height = previewVideo.videoHeight;
+
+        // Desenha o frame atual no canvas
+        ctx.drawImage(previewVideo, 0, 0, canvas.width, canvas.height);
+
+        // Ativa o botão de download
+        downloadBtn.style.display = 'inline-block';
+        statusDiv.textContent = 'Último frame extraído com sucesso!';
+      }, { once: true });
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'ultimo-frame.png';
+      link.href = canvas.toDataURL('image/png', 1.0); // Qualidade máxima
+      link.click();
+    });
+  </script>
+</body>
+</html>
